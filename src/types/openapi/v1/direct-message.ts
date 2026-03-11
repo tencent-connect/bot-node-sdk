@@ -9,6 +9,8 @@ export interface DirectMessageAPI {
   createDirectMessage: (dm: DirectMessageToCreate) => Promise<RestyResponse<IDirectMessage>>;
   // PostDirectMessage 在私信频道内发消息
   postDirectMessage: (guildID: string, msg: MessageToCreate) => Promise<RestyResponse<IMessage>>;
+  // RetractDMMessage 撤回私信消息
+  retractDMMessage: (guildID: string, messageID: string, hideTip?: boolean) => Promise<RestyResponse<any>>;
 }
 
 // DirectMessageToCreate 创建私信频道的结构体定义

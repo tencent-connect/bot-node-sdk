@@ -76,4 +76,21 @@ export default class Channel implements ChannelAPI {
     };
     return this.request(options);
   }
+
+  // 创建私密子频道（便捷封装）
+  public createPrivateChannel(
+    guildID: string,
+    channel: PostChannelObj,
+    userIDs?: string[],
+  ): Promise<RestyResponse<IChannel>> {
+    // 对齐 Go SDK: 若指定 userIDs 则 PrivateType=1(仅群主管理员可见+指定成员)
+    // 否则 PrivateType=2(管理员+指定成员可见)
+    if (userIDs && userIDs.length > 0) {
+      channel.private_type = 1;
+      channel.private_user_ids = userIDs;
+    } else {
+      channel.private_type = 2;
+    }
+    return this.postChannel(guildID, channel);
+  }
 }

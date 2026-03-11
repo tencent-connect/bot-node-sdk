@@ -9,6 +9,10 @@ export interface AnnounceAPI {
   postGuildRecommend: (guildID: string, recommendObj: RecommendObj) => Promise<RestyResponse<IAnnounce>>;
   postChannelAnnounce: (channelID: string, messageID: string) => Promise<RestyResponse<IAnnounce>>;
   deleteChannelAnnounce: (channelID: string, messageID: string) => Promise<RestyResponse<any>>;
+  /** 清除频道全局公告（不校验 messageID） */
+  cleanGuildAnnounce: (guildID: string) => Promise<RestyResponse<any>>;
+  /** 清除子频道公告（不校验 messageID） */
+  cleanChannelAnnounce: (channelID: string) => Promise<RestyResponse<any>>;
 }
 
 // 公告对象(Announce)

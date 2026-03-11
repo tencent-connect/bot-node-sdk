@@ -4,7 +4,8 @@ import {
   channelID,
   userID,
   REQUEST_SUCCESS_CODE,
-  REQUEST_SUCCESS_CODE_WITH_NO_CONTENT } from '../config';
+  REQUEST_SUCCESS_CODE_WITH_NO_CONTENT,
+} from '../config';
 
 describe('guild测试', () => {
   test('【 guild方法 】=== 获取频道信息', async () => {

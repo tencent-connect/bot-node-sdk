@@ -17,3 +17,6 @@ lib
 test-config
 package-lock.json
 example/config.json
+.env
+.codebuddy/
+pnpm-lock.yaml

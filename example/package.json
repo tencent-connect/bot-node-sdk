@@ -4,7 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "dev": "node index.js",
     "example": "node index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.1",
+    "qq-guild-bot": "file:.."
   },
   "author": "",
   "license": "ISC"

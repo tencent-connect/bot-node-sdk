@@ -15,12 +15,14 @@ import { ReactionAPI } from './v1/reaction';
 import { InteractionAPI } from './v1/interaction';
 import { PinsMessageAPI } from './v1/pins-message';
 import { GuildPermissionsAPI } from './v1/guild-permission';
+import { GroupMessageAPI, C2CMessageAPI } from './v1/group-message';
+import { MessageSettingAPI, SettingGuideAPI } from './v1/message-setting';
 
 export type OpenAPIRequest = <T extends Record<any, any> = any>(options: RequestOptions) => Promise<RestyResponse<T>>;
 
 export interface Config {
   appID: string;
-  token: string;
+  secret: string;
   sandbox?: boolean;
 }
 
@@ -43,12 +45,16 @@ export interface IOpenAPI {
   reactionApi: ReactionAPI;
   interactionApi: InteractionAPI;
   pinsMessageApi: PinsMessageAPI;
+  groupMessageApi: GroupMessageAPI;
+  c2cMessageApi: C2CMessageAPI;
+  messageSettingApi: MessageSettingAPI;
+  settingGuideApi: SettingGuideAPI;
 }
 
 export type APIVersion = `v${number}`;
 
 export interface Token {
-  appID: number;
+  appID: string;
   accessToken: string;
   type: string;
 }
@@ -74,3 +80,6 @@ export * from './v1/reaction';
 export * from './v1/interaction';
 export * from './v1/pins-message';
 export * from './v1/guild-permission';
+export * from './v1/group-message';
+export * from './v1/message-setting';
+export * from './v1/webhook';

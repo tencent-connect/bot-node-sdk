@@ -50,4 +50,9 @@ export default class PinsMessage implements PinsMessageAPI {
     };
     return this.request(options);
   }
+
+  // 清除全部精华消息（messageID="all"）
+  public cleanPins(channelID: string): Promise<RestyResponse<any>> {
+    return this.deletePinsMessage(channelID, 'all');
+  }
 }

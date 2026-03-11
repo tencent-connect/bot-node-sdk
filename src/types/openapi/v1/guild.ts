@@ -9,8 +9,14 @@ export interface GuildAPI {
   guild: (guildID: string) => Promise<RestyResponse<IGuild>>;
   guildMember: (guildID: string, userID: string) => Promise<RestyResponse<IMember>>;
   guildMembers: (guildID: string, pager?: GuildMembersPager) => Promise<RestyResponse<IMember[]>>;
-  deleteGuildMember: (guildID: string, userID: string) => Promise<RestyResponse<any>>;
+  deleteGuildMember: (guildID: string, userID: string, opts?: MemberDeleteOpts) => Promise<RestyResponse<any>>;
   guildVoiceMembers: (channelID: string) => Promise<RestyResponse<IVoiceMember[]>>;
+  /** 获取频道身份组成员列表 */
+  guildRoleMembers: (
+    guildID: string,
+    roleID: string,
+    pager?: GuildRoleMembersPager,
+  ) => Promise<RestyResponse<GuildRoleMembersRes>>;
 }
 
 // 频道对象(Guild)
@@ -52,4 +58,24 @@ export interface GuildMembersPager {
   // 上一次回包中最大的用户ID， 如果是第一次请求填0，默认为0
   after: string;
   limit: number;
+}
+
+/** 踢出成员选项 */
+export interface MemberDeleteOpts {
+  /** 同时加入黑名单 */
+  add_blacklist?: boolean;
+  /** 撤回消息天数: 0(不删) / 3 / 7 / 15 / 30 / -1(全部) */
+  delete_history_msg_days?: number;
+}
+
+/** 身份组成员分页参数 */
+export interface GuildRoleMembersPager {
+  start_index?: string;
+  limit?: string;
+}
+
+/** 身份组成员列表响应 */
+export interface GuildRoleMembersRes {
+  data: IMember[];
+  next: string;
 }
