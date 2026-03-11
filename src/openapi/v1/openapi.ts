@@ -1,4 +1,3 @@
-/* eslint-disable prefer-promise-reject-errors */
 import { register } from '@src/openapi/openapi';
 import resty, { RequestOptions, RestyResponse } from 'resty-client';
 import PinsMessage from './pins-message';
@@ -17,7 +16,11 @@ import Announce from './announce';
 import Schedule from './schedule';
 import GuildPermissions from './guild-permissions';
 import Interaction from './interaction';
-import { addUserAgent, addAuthorization, buildUrl } from '@src/utils/utils';
+import GroupMessage from './group-message';
+import C2CMessage from './c2c-message';
+import { MessageSetting, SettingGuideImpl } from './message-setting';
+import { addUserAgent, addAuthorization, addAppID, buildUrl, getProxyConfig } from '@src/utils/utils';
+import { QQBotTokenSource } from '@src/token';
 import {
   GuildAPI,
   ChannelAPI,
@@ -37,8 +40,14 @@ import {
   ReactionAPI,
   PinsMessageAPI,
   InteractionAPI,
+  GroupMessageAPI,
+  C2CMessageAPI,
+  MessageSettingAPI,
+  SettingGuideAPI,
 } from '@src/types';
+
 export const apiVersion = 'v1';
+
 export class OpenAPI implements IOpenAPI {
   static newClient(config: Config) {
     return new OpenAPI(config);
@@ -46,8 +55,12 @@ export class OpenAPI implements IOpenAPI {
 
   config: Config = {
     appID: '',
-    token: '',
+    secret: '',
   };
+
+  // Token 管理
+  public tokenSource: QQBotTokenSource;
+
   public guildApi!: GuildAPI;
   public channelApi!: ChannelAPI;
   public meApi!: MeAPI;
@@ -64,9 +77,18 @@ export class OpenAPI implements IOpenAPI {
   public interactionApi!: InteractionAPI;
   public pinsMessageApi!: PinsMessageAPI;
   public guildPermissionsApi!: GuildPermissionsAPI;
+  public groupMessageApi!: GroupMessageAPI;
+  public c2cMessageApi!: C2CMessageAPI;
+  public messageSettingApi!: MessageSettingAPI;
+  public settingGuideApi!: SettingGuideAPI;
 
   constructor(config: Config) {
     this.config = config;
+    // 创建 TokenSource
+    this.tokenSource = new QQBotTokenSource({
+      appID: config.appID,
+      secret: config.secret,
+    });
     this.register(this);
   }
 
@@ -88,25 +110,34 @@ export class OpenAPI implements IOpenAPI {
     client.reactionApi = new Reaction(this.request, this.config);
     client.interactionApi = new Interaction(this.request, this.config);
     client.pinsMessageApi = new PinsMessage(this.request, this.config);
+    client.groupMessageApi = new GroupMessage(this.request, this.config);
+    client.c2cMessageApi = new C2CMessage(this.request, this.config);
+    client.messageSettingApi = new MessageSetting(this.request, this.config);
+    client.settingGuideApi = new SettingGuideImpl(this.request, this.config);
   }
-  // 基础rest请求
-  public request<T extends Record<any, any> = any>(options: RequestOptions): Promise<RestyResponse<T>> {
-    const { appID, token } = this.config;
 
-    options.headers = { ...options.headers };
+  // 基础rest请求（箭头函数绑定 this）
+  public request = async <T extends Record<any, any> = any>(options: RequestOptions): Promise<RestyResponse<T>> => {
+    const opts = options as any;
+    // 获取 AccessToken
+    const token = await this.tokenSource.getToken();
+
+    opts.headers = { ...opts.headers };
 
     // 添加 UA
-    addUserAgent(options.headers);
-    // 添加鉴权信息
-    addAuthorization(options.headers, appID, token);
+    addUserAgent(opts.headers);
+    // 添加 AppID
+    addAppID(opts.headers, this.config.appID);
+    // 添加鉴权信息（QQBot AccessToken）
+    addAuthorization(opts.headers, token.accessToken);
     // 组装完整Url
-    const botUrl = buildUrl(options.url, this.config.sandbox);
+    const botUrl = buildUrl(opts.url, this.config.sandbox);
 
     // 简化错误信息，后续可考虑通过中间件形式暴露给用户自行处理
     resty.useRes(
       (result) => result,
       (error) => {
-        let traceid = error?.response?.headers?.['x-tps-trace-id'];
+        const traceid = error?.response?.headers?.['x-tps-trace-id'];
         if (error?.response?.data) {
           return Promise.reject({
             ...error.response.data,
@@ -123,9 +154,29 @@ export class OpenAPI implements IOpenAPI {
       },
     );
 
-    const client = resty.create(options);
-    return client.request<T>(botUrl!, options);
-  }
+    // 合并代理配置（如果有 https_proxy 环境变量，使用 CONNECT 隧道）
+    const proxyConfig = getProxyConfig();
+    const requestOptions = { ...opts, ...proxyConfig };
+
+    // 打印请求日志
+    const method = (opts.method || 'GET').toUpperCase();
+    console.log(`[API Request] ${method} ${botUrl}`);
+    if (opts.data) {
+      console.log(`[API Request Body]`, JSON.stringify(opts.data, null, 2));
+    }
+
+    const client = resty.create(requestOptions);
+    const response = await client.request<T>(botUrl!, requestOptions);
+
+    // 打印响应日志
+    const traceId = response.headers?.['x-tps-trace-id'] || '';
+    console.log(`[API Response] ${method} ${botUrl} status=${response.status} trace=${traceId}`);
+    if (response.data) {
+      console.log(`[API Response Body]`, JSON.stringify(response.data, null, 2));
+    }
+
+    return response;
+  };
 }
 
 export function v1Setup() {

@@ -12,7 +12,7 @@ describe('audio测试', () => {
       audioUrl: '',
       text: '',
       status: AudioPlayStatus.START,
-    }
+    };
     const res = await client.audioApi.postAudio(channelID, audioControl);
     expect(res?.status).toStrictEqual(REQUEST_SUCCESS_CODE);
   });
@@ -22,7 +22,7 @@ describe('audio测试', () => {
       audioUrl: '',
       text: '',
       status: AudioPlayStatus.PAUSE,
-    }
+    };
     const res = await client.audioApi.postAudio(channelID, audioControl);
     expect(res?.status).toStrictEqual(REQUEST_SUCCESS_CODE);
   });
@@ -32,7 +32,7 @@ describe('audio测试', () => {
       audioUrl: '',
       text: '',
       status: AudioPlayStatus.RESUME,
-    }
+    };
     const res = await client.audioApi.postAudio(channelID, audioControl);
     expect(res?.status).toStrictEqual(REQUEST_SUCCESS_CODE);
   });
@@ -42,7 +42,7 @@ describe('audio测试', () => {
       audioUrl: '',
       text: '',
       status: AudioPlayStatus.STOP,
-    }
+    };
     const res = await client.audioApi.postAudio(channelID, audioControl);
     expect(res?.status).toStrictEqual(REQUEST_SUCCESS_CODE);
   });

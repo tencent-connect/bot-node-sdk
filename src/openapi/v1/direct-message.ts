@@ -39,4 +39,22 @@ export default class DirectMessage implements DirectMessageAPI {
     };
     return this.request<IMessage>(options);
   }
+
+  // 撤回私信消息
+  public retractDMMessage(guildID: string, messageID: string, hideTip?: boolean): Promise<RestyResponse<any>> {
+    const params = Object.create(null);
+    if (hideTip) {
+      params.hidetip = hideTip;
+    }
+    const options = {
+      method: 'DELETE' as const,
+      url: getURL('dmsMessageURI'),
+      rest: {
+        guildID,
+        messageID,
+      },
+      params,
+    };
+    return this.request(options);
+  }
 }

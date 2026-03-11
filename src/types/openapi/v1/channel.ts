@@ -9,6 +9,12 @@ export interface ChannelAPI {
   postChannel: (guildID: string, channel: PostChannelObj) => Promise<RestyResponse<IChannel>>;
   patchChannel: (channelID: string, channel: PatchChannelObj) => Promise<RestyResponse<IChannel>>;
   deleteChannel: (channelID: string) => Promise<RestyResponse<any>>;
+  /** 创建私密子频道（便捷封装，自动设置 privateType） */
+  createPrivateChannel: (
+    guildID: string,
+    channel: PostChannelObj,
+    userIDs?: string[],
+  ) => Promise<RestyResponse<IChannel>>;
 }
 
 // 子频道类型 ChannelType

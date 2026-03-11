@@ -16,10 +16,13 @@ export function selectOpenAPIVersion(version: APIVersion) {
   }
   defaultImpl = versionMapping[version];
 }
-// 如果需要使用其他版本的实现，需要在调用这个方法之前调用 SelectOpenAPIVersion 方法
+
+// 创建 OpenAPI 客户端，使用 OAuth2 AccessToken 认证
+// config: { appID, secret, sandbox? }
 export function createOpenAPI(config: Config) {
   return defaultImpl.newClient(config);
 }
+
 // ws连接新建
 export function createWebsocket(config: GetWsParam) {
   return new WebsocketClient(config);

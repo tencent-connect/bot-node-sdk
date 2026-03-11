@@ -1,4 +1,15 @@
-import { Config, OpenAPIRequest, GuildAPI, GuildMembersPager, IGuild, IMember, IVoiceMember } from '@src/types';
+import {
+  Config,
+  OpenAPIRequest,
+  GuildAPI,
+  GuildMembersPager,
+  IGuild,
+  IMember,
+  IVoiceMember,
+  MemberDeleteOpts,
+  GuildRoleMembersPager,
+  GuildRoleMembersRes,
+} from '@src/types';
 import { RestyResponse } from 'resty-client';
 import { getURL } from './resource';
 
@@ -45,8 +56,8 @@ export default class Guild implements GuildAPI {
     };
     return this.request<IMember[]>(options);
   }
-  // 删除指定频道成员
-  public deleteGuildMember(guildID: string, userID: string): Promise<RestyResponse<any>> {
+  // 删除指定频道成员（支持加黑名单、撤回消息天数）
+  public deleteGuildMember(guildID: string, userID: string, opts?: MemberDeleteOpts): Promise<RestyResponse<any>> {
     const options = {
       method: 'DELETE' as const,
       url: getURL('guildMemberURI'),
@@ -54,6 +65,7 @@ export default class Guild implements GuildAPI {
         guildID,
         userID,
       },
+      data: opts,
     };
     return this.request(options);
   }
@@ -67,5 +79,22 @@ export default class Guild implements GuildAPI {
       },
     };
     return this.request<IVoiceMember[]>(options);
+  }
+  // 获取频道身份组成员列表
+  public guildRoleMembers(
+    guildID: string,
+    roleID: string,
+    pager?: GuildRoleMembersPager,
+  ): Promise<RestyResponse<GuildRoleMembersRes>> {
+    const options = {
+      method: 'GET' as const,
+      url: getURL('guildRoleMembersURI'),
+      rest: {
+        guildID,
+        roleID,
+      },
+      params: pager || {},
+    };
+    return this.request<GuildRoleMembersRes>(options);
   }
 }

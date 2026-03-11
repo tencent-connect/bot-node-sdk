@@ -29,7 +29,7 @@ export interface EventTypes {
 // 请求得到ws地址的参数
 export interface GetWsParam {
   appID: string;
-  token: string;
+  secret: string;
   sandbox?: boolean;
   shards?: Array<number>;
   intents?: Array<AvailableIntentsEventsEnum>;
@@ -69,6 +69,8 @@ export enum OpCode {
   INVALID_SESSION = 9, // 当identify或resume的时候，如果参数有错，服务端会返回该消息
   HELLO = 10, // 当客户端与网关建立ws连接之后，网关下发的第一条消息
   HEARTBEAT_ACK = 11, // 当发送心跳成功之后，就会收到该消息
+  HTTP_CALLBACK_ACK = 12, // HTTP 回调 ACK
+  HTTP_CALLBACK_VALIDATION = 13, // HTTP 回调校验
 }
 
 // 可使用的intents事件类型
@@ -83,6 +85,9 @@ export enum AvailableIntentsEventsEnum {
   PUBLIC_GUILD_MESSAGES = 'PUBLIC_GUILD_MESSAGES',
   MESSAGE_AUDIT = 'MESSAGE_AUDIT',
   INTERACTION = 'INTERACTION',
+  // 以下为新增（对齐 Go SDK）
+  GROUP_MESSAGES = 'GROUP_MESSAGES', // 群消息事件
+  ENTER_AIO = 'ENTER_AIO', // 进入 AIO 事件
 }
 
 // OpenAPI传过来的事件类型
@@ -138,6 +143,16 @@ export const WsEventType: { [key: string]: AvailableIntentsEventsEnum } = {
   //  ======= PUBLIC_GUILD_MESSAGES ======
   AT_MESSAGE_CREATE: AvailableIntentsEventsEnum.PUBLIC_GUILD_MESSAGES, // 机器人被@时触发
   PUBLIC_MESSAGE_DELETE: AvailableIntentsEventsEnum.PUBLIC_GUILD_MESSAGES, // 当频道的消息被删除时
+
+  //  ======= GROUP_MESSAGES (新增) ======
+  GROUP_AT_MESSAGE_CREATE: AvailableIntentsEventsEnum.GROUP_MESSAGES, // 群@机器人消息
+  C2C_MESSAGE_CREATE: AvailableIntentsEventsEnum.GROUP_MESSAGES, // C2C 单聊消息
+  FRIEND_ADD: AvailableIntentsEventsEnum.GROUP_MESSAGES, // 好友添加
+  FRIEND_DEL: AvailableIntentsEventsEnum.GROUP_MESSAGES, // 好友删除
+  SUBSCRIBE_MESSAGE_STATUS: AvailableIntentsEventsEnum.GROUP_MESSAGES, // 订阅消息状态
+
+  //  ======= ENTER_AIO (新增) ======
+  ENTER_AIO: AvailableIntentsEventsEnum.ENTER_AIO, // 进入 AIO
 };
 
 export const WSCodes = {
@@ -233,6 +248,8 @@ export const IntentEvents: IntentEventsMapType = {
   GUILD_MESSAGES: 1 << 9,
   GUILD_MESSAGE_REACTIONS: 1 << 10,
   DIRECT_MESSAGE: 1 << 12,
+  ENTER_AIO: 1 << 23, // 进入 AIO 事件（新增）
+  GROUP_MESSAGES: 1 << 25, // 群消息事件（新增）
   INTERACTION: 1 << 26,
   MESSAGE_AUDIT: 1 << 27,
   FORUMS_EVENT: 1 << 28,
@@ -282,6 +299,6 @@ export const WsObjRequestOptions = (sandbox: boolean) => ({
     'Accept-Language': 'zh-CN,zh;q=0.8',
     Connection: 'keep-alive',
     'User-Agent': apiVersion,
-    Authorization: '',
+    Authorization: '', // 由调用方动态设置
   },
 });

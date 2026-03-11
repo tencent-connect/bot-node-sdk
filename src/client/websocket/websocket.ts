@@ -14,6 +14,7 @@ import WebSocket, { EventEmitter } from 'ws';
 import { toObject } from '@src/utils/utils';
 import { Properties } from '@src/utils/constants';
 import { BotLogger } from '@src/utils/logger';
+import { QQBotTokenSource } from '@src/token';
 
 // websocket连接
 export class Ws {
@@ -21,6 +22,7 @@ export class Ws {
   event!: EventEmitter;
   config: GetWsParam;
   heartbeatInterval!: number;
+  tokenSource: QQBotTokenSource;
   // 心跳参数，默认为心跳测试
   heartbeatParam = {
     op: OpCode.HEARTBEAT,
@@ -35,10 +37,11 @@ export class Ws {
   };
   alive = false;
 
-  constructor(config: GetWsParam, event: EventEmitter, sessionRecord?: SessionRecord) {
+  constructor(config: GetWsParam, event: EventEmitter, tokenSource: QQBotTokenSource, sessionRecord?: SessionRecord) {
     this.config = config;
     this.isReconnect = false;
     this.event = event;
+    this.tokenSource = tokenSource;
     // 如果是重连，则拿到重新的会话记录，然后进入重连步骤
     if (sessionRecord) {
       this.sessionRecord.sessionID = sessionRecord.sessionID;
@@ -64,8 +67,6 @@ export class Ws {
 
     // 接受消息
     this.ws.on('message', (data: wsResData) => {
-      // BotLogger.info(`[CLIENT] 收到消息: ${data}`);
-
       // 先将消息解析
       const wsRes = toObject(data);
       // 先判断websocket连接是否成功
@@ -107,7 +108,7 @@ export class Ws {
         }, this.heartbeatInterval);
       }
 
-      // 收到服务端锻炼重连的通知
+      // 收到服务端断线重连的通知
       if (wsRes.op === OpCode.RECONNECT) {
         // 通知会话，当前已断线
         this.event.emit(SessionEvents.EVENT_WS, { eventType: SessionEvents.RECONNECT });
@@ -156,24 +157,30 @@ export class Ws {
     this.ws = new WebSocket(wsData.url);
   }
 
-  // 鉴权
-  authWs() {
-    // 鉴权参数
-    const authOp = {
-      op: OpCode.IDENTIFY, // 鉴权参数
-      d: {
-        token: `Bot ${this.config.appID}.${this.config.token}`, // 根据配置转换token
-        intents: this.getValidIntents(), // todo 接受的类型
-        shard: this.checkShards(this.config.shards) || [0, 1], // 分片信息,给一个默认值
-        properties: {
-          $os: Properties.os,
-          $browser: Properties.browser,
-          $device: Properties.device,
+  // 鉴权（使用 QQBot AccessToken）
+  async authWs() {
+    try {
+      const token = await this.tokenSource.getToken();
+      // 鉴权参数
+      const authOp = {
+        op: OpCode.IDENTIFY,
+        d: {
+          token: `QQBot ${token.accessToken}`,
+          intents: this.getValidIntents(),
+          shard: this.checkShards(this.config.shards) || [0, 1],
+          properties: {
+            $os: Properties.os,
+            $browser: Properties.browser,
+            $device: Properties.device,
+          },
         },
-      },
-    };
-    // 发送鉴权请求
-    this.sendWs(authOp);
+      };
+      // 发送鉴权请求
+      this.sendWs(authOp);
+    } catch (e) {
+      BotLogger.info('[CLIENT] 鉴权失败: ', e);
+      this.event.emit(SessionEvents.EVENT_WS, { eventType: SessionEvents.DISCONNECT });
+    }
   }
 
   // 校验intents类型
@@ -249,17 +256,23 @@ export class Ws {
     BotLogger.info('[CLIENT] 等待断线重连');
   }
 
-  // 重新重连Ws
-  reconnectWs() {
-    const reconnectParam = {
-      op: OpCode.RESUME,
-      d: {
-        token: `Bot ${this.config.appID}.${this.config.token}`,
-        session_id: this.sessionRecord.sessionID,
-        seq: this.sessionRecord.seq,
-      },
-    };
-    this.sendWs(reconnectParam);
+  // 重新重连Ws（使用 QQBot AccessToken）
+  async reconnectWs() {
+    try {
+      const token = await this.tokenSource.getToken();
+      const reconnectParam = {
+        op: OpCode.RESUME,
+        d: {
+          token: `QQBot ${token.accessToken}`,
+          session_id: this.sessionRecord.sessionID,
+          seq: this.sessionRecord.seq,
+        },
+      };
+      this.sendWs(reconnectParam);
+    } catch (e) {
+      BotLogger.info('[CLIENT] 重连鉴权失败: ', e);
+      this.event.emit(SessionEvents.EVENT_WS, { eventType: SessionEvents.DISCONNECT });
+    }
   }
 
   // OpenAPI事件分发

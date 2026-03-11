@@ -79,4 +79,14 @@ export default class Announce implements AnnounceAPI {
     };
     return this.request(options);
   }
+
+  // 清除频道全局公告（messageID="all"）
+  public cleanGuildAnnounce(guildID: string): Promise<RestyResponse<any>> {
+    return this.deleteGuildAnnounce(guildID, 'all');
+  }
+
+  // 清除子频道公告（messageID="all"）
+  public cleanChannelAnnounce(channelID: string): Promise<RestyResponse<any>> {
+    return this.deleteChannelAnnounce(channelID, 'all');
+  }
 }

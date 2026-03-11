@@ -7,6 +7,8 @@ export interface PinsMessageAPI {
   pinsMessage: (channelID: string) => Promise<RestyResponse<IPinsMessage>>;
   putPinsMessage: (channelID: string, messageID: string) => Promise<RestyResponse<IPinsMessage>>;
   deletePinsMessage: (channelID: string, messageID: string) => Promise<RestyResponse<any>>;
+  /** 清除全部精华消息 */
+  cleanPins: (channelID: string) => Promise<RestyResponse<any>>;
 }
 
 export interface IPinsMessage {
